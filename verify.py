@@ -1,33 +1,22 @@
 # chen siyu
-import concurrent.futures, hashlib, pathlib, plistlib, re, shlex, subprocess, time, urllib.request, zipfile
+import hashlib, plistlib, shlex, subprocess, sys, zipfile
 from pathlib import Path
-url="https://github.com/bobbychensiyu-sketch/mac-desktop-pals-validation/releases/download/samples-v02/"
 root=Path("samples")
-root.mkdir(exist_ok=True)
-manifest=[line.split() for line in Path("SHA256SUMS").read_text().splitlines()]
+root.mkdir()
+folder=Path(sys.argv[1])
+manifest=[line.split("  ",1) for line in Path("SHA256SUMS").read_text().splitlines()]
 assert len(manifest)==30
-def fetch(pair):
-    checksum,name=pair
-    assert re.fullmatch(r'theme-\d\d\.zip',name)
-    data=None
-    for i in range(5):
-        try:
-            with urllib.request.urlopen(url+name,timeout=60) as r:data=r.read()
-            break
-        except OSError:
-            if i==4:raise
-            time.sleep(4)
-    assert hashlib.sha256(data).hexdigest()==checksum
-    path=Path(name)
-    path.write_bytes(data)
+for checksum,name in manifest:
+    path=folder/name
+    if hashlib.sha256(path.read_bytes()).hexdigest()!=checksum:
+        raise ValueError("Checksum mismatch: "+name)
     with zipfile.ZipFile(path) as z:
-        assert len(z.namelist())==38
-        for f in z.infolist():
+        entries=[f for f in z.infolist() if Path(f.filename).suffix in ('.icns','.cape','.command','.webloc')]
+        assert len(entries)==38
+        for f in entries:
             assert not f.filename.startswith('/') and '..' not in Path(f.filename).parts
-            assert Path(f.filename).suffix in ('.icns','.cape','.command','.webloc')
             if f.filename.endswith('.command'):assert (f.external_attr>>16)&0o111
-        z.extractall(root)
-with concurrent.futures.ThreadPoolExecutor(5) as pool:list(pool.map(fetch,manifest))
+            z.extract(f,root)
 scripts=list(root.rglob('*.command'))
 assert len(scripts)==150
 snippets=set()

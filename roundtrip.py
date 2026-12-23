@@ -17,11 +17,12 @@ with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
         for theme in themes:
             file,=theme.glob(num+'-*.command')
             code=file.read_text().split("<<'DESKPALS'\n")[1].rsplit('\nDESKPALS',1)[0]
-            assert hashlib.sha256(code.encode()).hexdigest()=='b60f22d16523215f99bec578894cd34044a7c2d7fea263c28cf18a4d8660c0fe'
+            assert code==Path('folder.js').read_text().rstrip('\n')
             with zipfile.ZipFile('folder-patch.zip') as z:
                 entry=z.getinfo(file.name)
                 assert (entry.external_attr >> 16) & 0o111
                 script=z.read(entry).decode()
+                assert script==file.read_text()
             body=script.split("<<'DESKPALS'\n")[1].rsplit('\nDESKPALS',1)[0]
             assert body==Path('folder.js').read_text().rstrip('\n')
             subprocess.run(['/bin/bash','-n'],input=script,text=True,check=True)
