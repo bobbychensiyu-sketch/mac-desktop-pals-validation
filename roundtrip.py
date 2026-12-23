@@ -18,6 +18,8 @@ with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
             file,=theme.glob(num+'-*.command')
             code=file.read_text().split("<<'DESKPALS'\n")[1].rsplit('\nDESKPALS',1)[0]
             assert hashlib.sha256(code.encode()).hexdigest()=='b60f22d16523215f99bec578894cd34044a7c2d7fea263c28cf18a4d8660c0fe'
+            code=Path('folder.js').read_text().rstrip('\n')
+            code=code.replace('catch(e){skip++}', 'catch(e){console.log(String(e),String(e.stack));skip++}')
             code=code.replace('Application.currentApplication()', """{chooseFromList:function(){return ['按文件夹名称匹配']},chooseFolder:function(){return [argv[3]]},displayDialog:function(x){console.log(x)}}""").replace('ObjC.unwrap($.NSHomeDirectory())','argv[2]')
             dest=targets/theme.name[:2]/'工作'
             result=subprocess.run(['/usr/bin/osascript','-l','JavaScript','-',theme,mode,home,dest],text=True,input=code,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=20)
