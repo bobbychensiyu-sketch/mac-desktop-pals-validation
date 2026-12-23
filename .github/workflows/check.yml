@@ -11,6 +11,7 @@ on:
           - both
           - intel
           - arm
+          - arm15
 permissions:
   contents: read
 jobs:
@@ -18,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.platform == 'arm' && '["macos-26"]' || inputs.platform == 'intel' && '["macos-15-intel"]' || '["macos-15-intel","macos-26"]') }}
+        os: ${{ fromJSON(inputs.platform == 'arm15' && '["macos-15"]' || inputs.platform == 'arm' && '["macos-26"]' || inputs.platform == 'intel' && '["macos-15-intel"]' || '["macos-15-intel","macos-26"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
