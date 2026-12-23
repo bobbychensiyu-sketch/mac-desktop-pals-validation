@@ -1,6 +1,16 @@
 name: Mac 图标与指针原生验证
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: 选择验证环境
+        type: choice
+        required: true
+        default: both
+        options:
+          - both
+          - intel
+          - arm
 permissions:
   contents: read
 jobs:
@@ -8,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-26]
+        os: ${{ fromJSON(inputs.platform == 'arm' && '["macos-26"]' || inputs.platform == 'intel' && '["macos-15-intel"]' || '["macos-15-intel","macos-26"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
