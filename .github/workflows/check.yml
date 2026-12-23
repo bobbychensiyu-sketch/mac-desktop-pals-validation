@@ -1,0 +1,35 @@
+name: Mac 图标与指针原生验证
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile AppKit test
+        run: |
+          sw_vers
+          uname -m
+          swiftc -O Check.swift -o check-icons
+      - name: Check release availability
+        run: |
+          for n in {1..50}; do
+            if curl -fsSL -o /dev/null "https://github.com/$GITHUB_REPOSITORY/releases/tag/samples-v02"; then exit 0; fi
+            sleep 6
+          done
+          exit 1
+      - name: Verify ZIP files and compile scripts without launching them
+        run: python3 verify.py
+      - name: Test Finder icon round trips and cursor construction
+        run: ./check-icons samples
